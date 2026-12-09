@@ -33,3 +33,4 @@ npm run android
 
 - [Внутренний API](docs/API.md) — модули приложения и этапы обработки.
 - [Журнал решений](docs/decisions.md) — выбранные архитектурные решения и причины.
+- GitHub Actions выполняет проверку TypeScript, lint и сборку Android JS bundle при push и pull request в `master` или `dev`.
