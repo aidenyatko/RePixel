@@ -4,7 +4,13 @@ import {
   SaveFormat,
 } from 'expo-image-manipulator';
 
-export const pipelineSteps = [
+export type PipelineStep = {
+  label: string;
+  flip?: FlipType;
+  format?: SaveFormat;
+};
+
+export const pipelineSteps: PipelineStep[] = [
   { label: 'Зеркалим по оси X', flip: FlipType.Horizontal },
   { label: 'Переводим в JPG', format: SaveFormat.JPEG },
   { label: 'Зеркалим по оси X', flip: FlipType.Horizontal, format: SaveFormat.JPEG },
@@ -12,10 +18,9 @@ export const pipelineSteps = [
   { label: 'Зеркалим по оси Y', flip: FlipType.Vertical, format: SaveFormat.WEBP },
   { label: 'Переводим в PNG', format: SaveFormat.PNG },
   { label: 'Зеркалим по оси Y', flip: FlipType.Vertical, format: SaveFormat.PNG },
-] as const;
+];
 
 export type PipelineFormat = SaveFormat;
-export type PipelineStep = (typeof pipelineSteps)[number];
 
 export function detectInitialFormat(
   mimeType?: string | null,
