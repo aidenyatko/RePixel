@@ -1,3 +1,4 @@
+import { supported, deviceLanguage } from './locale';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { useEffect, useState } from 'react';
@@ -11,9 +12,7 @@ const key = 'repixel.language';
 export type Language = keyof typeof messages;
 export const languages: Record<Language, string> = { en: 'English', ru: 'Русский', uk: 'Українська' };
 
-function supported(code?: string | null): code is Language {
-  return code === 'ru' || code === 'uk' || code === 'en';
-}
+
 
 export function useLanguage() {
   const [language, setLanguage] = useState<Language | null>(null);
@@ -22,7 +21,7 @@ export function useLanguage() {
     let active = true;
     async function restore() {
       const device = getLocales()[0]?.languageCode;
-      const fallback = supported(device) ? device : 'en';
+      const fallback = deviceLanguage(device);
       try {
         const saved = await AsyncStorage.getItem(key);
         if (supported(saved)) {
