@@ -115,7 +115,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>ОФЛАЙН · НА ЭТОМ УСТРОЙСТВЕ</Text>
-          <Text style={styles.title}>NoAIWaterMark</Text>
+          <Text style={styles.title}>RePixel</Text>
           <Text style={styles.subtitle}>
             Семь преобразований подряд. Фото никуда не отправляется.
           </Text>
