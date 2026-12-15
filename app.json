@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "photo-pipeline",
-    "slug": "photo-pipeline",
+    "name": "NoAIWaterMark",
+    "slug": "noaiwatermark",
     "scheme": "photopipeline",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.codex.photopipeline",
+      "versionCode": 2,
       "blockedPermissions": [
         "android.permission.INTERNET",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -19,7 +20,7 @@
         "android.permission.READ_MEDIA_IMAGES"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#08275A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

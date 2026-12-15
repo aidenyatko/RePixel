@@ -1,6 +1,6 @@
 {
-  "name": "photo-pipeline",
-  "version": "1.0.0",
+  "name": "noaiwatermark",
+  "version": "1.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "expo": "~58.1.2",
