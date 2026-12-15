@@ -1,6 +1,6 @@
 {
-  "name": "noaiwatermark",
-  "version": "1.0.1",
+  "name": "repixel",
+  "version": "1.0.2",
   "main": "expo-router/entry",
   "dependencies": {
     "expo": "~58.1.2",
