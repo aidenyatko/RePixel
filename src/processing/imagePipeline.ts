@@ -5,19 +5,19 @@ import {
 } from 'expo-image-manipulator';
 
 export type PipelineStep = {
-  label: string;
+  label: 'flipX' | 'flipY' | 'jpg' | 'webp' | 'png';
   flip?: FlipType;
   format?: SaveFormat;
 };
 
 export const pipelineSteps: PipelineStep[] = [
-  { label: 'Зеркалим по оси X', flip: FlipType.Horizontal },
-  { label: 'Переводим в JPG', format: SaveFormat.JPEG },
-  { label: 'Зеркалим по оси X', flip: FlipType.Horizontal, format: SaveFormat.JPEG },
-  { label: 'Переводим в WebP', format: SaveFormat.WEBP },
-  { label: 'Зеркалим по оси Y', flip: FlipType.Vertical, format: SaveFormat.WEBP },
-  { label: 'Переводим в PNG', format: SaveFormat.PNG },
-  { label: 'Зеркалим по оси Y', flip: FlipType.Vertical, format: SaveFormat.PNG },
+  { label: 'flipX', flip: FlipType.Horizontal },
+  { label: 'jpg', format: SaveFormat.JPEG },
+  { label: 'flipX', flip: FlipType.Horizontal, format: SaveFormat.JPEG },
+  { label: 'webp', format: SaveFormat.WEBP },
+  { label: 'flipY', flip: FlipType.Vertical, format: SaveFormat.WEBP },
+  { label: 'png', format: SaveFormat.PNG },
+  { label: 'flipY', flip: FlipType.Vertical, format: SaveFormat.PNG },
 ];
 
 export type PipelineFormat = SaveFormat;
