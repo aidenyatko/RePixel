@@ -1,70 +1,87 @@
-import {
-  FlipType,
-  ImageManipulator,
-  SaveFormat,
-} from 'expo-image-manipulator';
+import { Directory, File, Paths } from 'expo-file-system';
+import { FlipType, ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
+import { Asset, requestPermissionsAsync } from 'expo-media-library';
+import * as DocumentPicker from 'expo-document-picker';
+import { Image, Platform } from 'react-native';
+import { classify, PhotoError, publish, runPipeline, validateSize, type Engine } from './core';
 
-export type PipelineStep = {
-  flip?: FlipType;
-  format?: SaveFormat;
-};
+export type Photo = { name: string; uri: string; width: number; height: number };
+const folders = ['DocumentPicker', 'ImageManipulator'].map(name => new Directory(Paths.cache, name));
 
-export const pipelineSteps: PipelineStep[] = [
-  { flip: FlipType.Horizontal },
-  { format: SaveFormat.JPEG },
-  { flip: FlipType.Horizontal, format: SaveFormat.JPEG },
-  { format: SaveFormat.WEBP },
-  { flip: FlipType.Vertical, format: SaveFormat.WEBP },
-  { format: SaveFormat.PNG },
-  { flip: FlipType.Vertical, format: SaveFormat.PNG },
-];
-
-export type PipelineFormat = SaveFormat;
-
-export function detectInitialFormat(
-  mimeType?: string | null,
-  fileName?: string | null,
-): PipelineFormat {
-  const sourceHint = `${mimeType ?? ''} ${fileName ?? ''}`.toLowerCase();
-
-  if (sourceHint.includes('png')) {
-    return SaveFormat.PNG;
+export function removeCached(uri?: string) {
+  if (!uri) return;
+  try {
+    const file = new File(uri);
+    if (folders.some(dir => new File(dir, file.name).uri === file.uri) && file.exists) file.delete();
+  } catch {
+    console.warn('RePixel: cache cleanup deferred');
   }
-
-  if (sourceHint.includes('webp')) {
-    return SaveFormat.WEBP;
-  }
-
-  return SaveFormat.JPEG;
 }
 
-export async function processImage(
-  sourceUri: string,
-  initialFormat: PipelineFormat,
-  onStepComplete: (completedStep: number, outputUri: string) => void,
-): Promise<string> {
-  let currentUri = sourceUri;
-  let currentFormat = initialFormat;
-
-  for (let index = 0; index < pipelineSteps.length; index += 1) {
-    const step = pipelineSteps[index];
-    const outputFormat = step.format ?? currentFormat;
-    const context = ImageManipulator.manipulate(currentUri);
-
-    if (step.flip) {
-      context.flip(step.flip);
+export function sweepCache(keep: string[] = []) {
+  const retained = new Set(keep.map(uri => new File(uri).uri));
+  for (const dir of folders) {
+    try {
+      if (!dir.exists) continue;
+      for (const entry of dir.list()) {
+        if (entry instanceof File && !retained.has(entry.uri)) removeCached(entry.uri);
+      }
+    } catch {
+      console.warn('RePixel: cache directory unavailable');
     }
-
-    const renderedImage = await context.renderAsync().finally(() => context.release());
-    const result = await renderedImage.saveAsync({
-      format: outputFormat,
-      compress: outputFormat === SaveFormat.PNG ? 1 : 0.95,
-    }).finally(() => renderedImage.release());
-
-    currentUri = result.uri;
-    currentFormat = outputFormat;
-    onStepComplete(index + 1, currentUri);
   }
+}
 
-  return currentUri;
+export async function pickImage(): Promise<Photo | null> {
+  const selection = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+  if (selection.canceled) return null;
+  const { name, uri, mimeType } = selection.assets[0];
+  try {
+    if (!new File(uri).exists) throw new PhotoError('missing');
+    let size;
+    try {
+      size = await Image.getSize(uri);
+    } catch (error) {
+      const known = /^image\/(jpeg|png|webp|bmp|gif|heic|heif|avif)$/i.test(mimeType ?? '');
+      throw new PhotoError(classify(error, known ? 'invalid' : 'unsupported'));
+    }
+    validateSize(size.width, size.height, Paths.availableDiskSpace);
+    return { name, uri, width: size.width, height: size.height };
+  } catch (error) {
+    removeCached(uri);
+    throw error;
+  }
+}
+
+const formats = { jpeg: SaveFormat.JPEG, webp: SaveFormat.WEBP, png: SaveFormat.PNG };
+const engine: Engine<ImageRef> = {
+  async flip(uri, axis) {
+    const context = ImageManipulator.manipulate(uri);
+    try {
+      context.flip(axis === 'horizontal' ? FlipType.Horizontal : FlipType.Vertical);
+      return await context.renderAsync();
+    } finally {
+      context.release();
+    }
+  },
+  async encode(image, codec) {
+    const result = await image.saveAsync({ format: formats[codec], compress: 1 });
+    return result.uri;
+  },
+  release: image => image.release(),
+  remove: removeCached,
+};
+
+export async function processImage(photo: Photo, signal: AbortSignal, progress: (value: number) => void) {
+  if (!new File(photo.uri).exists) throw new PhotoError('missing');
+  validateSize(photo.width, photo.height, Paths.availableDiskSpace);
+  return runPipeline(photo.uri, engine, signal, progress);
+}
+
+export async function saveImage(uri: string) {
+  const file = new File(uri);
+  if (!file.exists) throw new PhotoError('missing');
+  if (Paths.availableDiskSpace < file.size) throw new PhotoError('disk');
+  await publish(uri, Platform.OS === 'android' && Platform.Version < 29,
+    async () => (await requestPermissionsAsync(true)).granted, path => Asset.create(path));
 }
