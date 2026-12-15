@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -88,8 +89,8 @@ export default function HomeScreen() {
     setIsSaving(true);
 
     try {
-      const permission = await requestPermissionsAsync(true, ['photo']);
-      if (!permission.granted) {
+      const needsPermission = Platform.OS === 'android' && Platform.Version < 29;
+      if (needsPermission && !(await requestPermissionsAsync(true)).granted) {
         Alert.alert(
           'Нет разрешения на сохранение',
           'Разрешите приложению добавлять фотографии в галерею и повторите попытку.',
@@ -122,7 +123,7 @@ export default function HomeScreen() {
 
         <View style={styles.card}>
           {photo ? (
-            <Image source={{ uri: resultUri ?? photo.uri }} style={styles.preview} />
+            <Image resizeMode="contain" source={{ uri: resultUri ?? photo.uri }} style={styles.preview} />
           ) : (
             <View style={styles.emptyPreview}>
               <Text style={styles.imageGlyph}>▧</Text>
