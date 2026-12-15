@@ -114,8 +114,13 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>ОФЛАЙН · НА ЭТОМ УСТРОЙСТВЕ</Text>
-          <Text style={styles.title}>RePixel</Text>
+          <View style={styles.brandRow}>
+            <Image source={require('../assets/icon.png')} style={styles.brandIcon} />
+            <View style={styles.brandText}>
+              <Text style={styles.eyebrow}>ОФЛАЙН · НА ЭТОМ УСТРОЙСТВЕ</Text>
+              <Text style={styles.title}>RePixel</Text>
+            </View>
+          </View>
           <Text style={styles.subtitle}>
             Семь преобразований подряд. Фото никуда не отправляется.
           </Text>
@@ -131,7 +136,7 @@ export default function HomeScreen() {
               <Text style={styles.emptyHint}>Поддерживаемые форматы зависят от устройства</Text>
             </View>
           )}
-          {photo ? <Text style={styles.fileName} numberOfLines={1}>{photo.name}</Text> : null}
+          {photo ? <Text style={styles.fileName} numberOfLines={1}>{resultUri ? 'Результат · PNG' : photo.name}</Text> : null}
         </View>
 
         <Pressable
@@ -216,6 +221,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandIcon: { width: 54, height: 54, borderRadius: 14 },
+  brandText: { flex: 1 },
   eyebrow: {
     color: '#5070A5',
     fontSize: 11,
