@@ -1,3 +1,4 @@
+import { LanguagePicker } from '../src/i18n/LanguagePicker';
 import { useLanguage } from '../src/i18n/useLanguage';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import * as DocumentPicker from 'expo-document-picker';
@@ -123,11 +124,8 @@ export default function HomeScreen() {
               <Text style={styles.eyebrow}>{t.offline}</Text>
               <View style={styles.titleRow}>
                 <Text style={styles.title}>RePixel</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t.language}
-                  disabled={isProcessing || isSaving} hitSlop={5} onPress={chooseLanguage}
-                  style={styles.languageButton}>
-                  <Text style={styles.languageText}>{language.toUpperCase()} ▾</Text>
-                </Pressable>
+                <LanguagePicker language={language} title={t.language} closeLabel={t.close}
+                  disabled={isProcessing || isSaving} onSelect={chooseLanguage} />
               </View>
             </View>
           </View>
@@ -198,7 +196,7 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.author}>{t.author}</Text>
+        <Text style={styles.author}>by Aidenyatko</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -210,6 +208,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F5F8',
   },
   content: {
+    flexGrow: 1,
     padding: 22,
     paddingBottom: 36,
     gap: 14,
@@ -228,8 +227,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
-  languageButton: { backgroundColor: '#E2EAF9', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 13, marginTop: 5 },
-  languageText: { color: '#24477D', fontSize: 14, fontWeight: '700' },
   title: {
     color: '#14243B',
     fontSize: 30,
@@ -368,5 +365,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  author: { textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
+  author: { marginTop: 'auto', textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
 });

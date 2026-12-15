@@ -8,8 +8,8 @@ import uk from './uk.json';
 
 const messages = { en, ru, uk };
 const key = 'repixel.language';
-type Language = keyof typeof messages;
-const languages: Record<Language, string> = { en: 'English', ru: 'Русский', uk: 'Українська' };
+export type Language = keyof typeof messages;
+export const languages: Record<Language, string> = { en: 'English', ru: 'Русский', uk: 'Українська' };
 
 function supported(code?: string | null): code is Language {
   return code === 'ru' || code === 'uk' || code === 'en';
@@ -40,18 +40,13 @@ export function useLanguage() {
   }, []);
 
   const t = messages[language ?? 'en'];
-  function chooseLanguage() {
-    Alert.alert(t.language, undefined, (Object.keys(languages) as Language[]).map(code => ({
-      text: languages[code],
-      onPress: async () => {
-        try {
-          await AsyncStorage.setItem(key, code);
-          setLanguage(code);
-        } catch {
-          Alert.alert(t.language, t.storage);
-        }
-      },
-    })), { cancelable: true });
+  async function chooseLanguage(code: Language) {
+    try {
+      await AsyncStorage.setItem(key, code);
+      setLanguage(code);
+    } catch {
+      Alert.alert(t.language, t.storage);
+    }
   }
 
   return { language, t, chooseLanguage };
