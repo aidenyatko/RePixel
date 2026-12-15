@@ -56,11 +56,11 @@ export async function processImage(
       context.flip(step.flip);
     }
 
-    const renderedImage = await context.renderAsync();
+    const renderedImage = await context.renderAsync().finally(() => context.release());
     const result = await renderedImage.saveAsync({
       format: outputFormat,
       compress: outputFormat === SaveFormat.PNG ? 1 : 0.95,
-    });
+    }).finally(() => renderedImage.release());
 
     currentUri = result.uri;
     currentFormat = outputFormat;
