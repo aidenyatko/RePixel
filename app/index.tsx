@@ -198,7 +198,7 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.author}>{t.author}</Text>
+        <Text style={styles.author}>by Aidenyatko</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F5F8',
   },
   content: {
+    flexGrow: 1,
     padding: 22,
     paddingBottom: 36,
     gap: 14,
@@ -368,5 +369,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  author: { textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
+  author: { marginTop: "auto", textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
 });
