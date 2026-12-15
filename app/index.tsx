@@ -1,3 +1,4 @@
+import { useLanguage } from '../src/i18n/useLanguage';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
@@ -32,6 +33,8 @@ export default function HomeScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  const { language, t, chooseLanguage } = useLanguage();
+  if (!language) return null;
   const pickPhoto = async () => {
     try {
       const selection = await DocumentPicker.getDocumentAsync({
@@ -52,7 +55,7 @@ export default function HomeScreen() {
       setResultUri(null);
       setCompletedSteps(0);
     } catch {
-      Alert.alert('Не удалось открыть файл', 'Попробуйте выбрать фотографию ещё раз.');
+      Alert.alert(t.openError, t.openRetry);
     }
   };
 
@@ -73,8 +76,8 @@ export default function HomeScreen() {
       setResultUri(uri);
     } catch {
       Alert.alert(
-        'Не удалось обработать фотографию',
-        'Устройство не смогло прочитать этот файл. Попробуйте выбрать другое изображение.',
+        t.processError,
+        t.invalid,
       );
     } finally {
       setIsProcessing(false);
@@ -92,23 +95,23 @@ export default function HomeScreen() {
       const needsPermission = Platform.OS === 'android' && Platform.Version < 29;
       if (needsPermission && !(await requestPermissionsAsync(true)).granted) {
         Alert.alert(
-          'Нет разрешения на сохранение',
-          'Разрешите приложению добавлять фотографии в галерею и повторите попытку.',
+          t.permission,
+          t.allow,
         );
         return;
       }
 
       await Asset.create(resultUri);
-      Alert.alert('Готово', 'PNG-фотография сохранена в галерею.');
+      Alert.alert(t.done, t.saved);
     } catch {
-      Alert.alert('Не удалось сохранить', 'Попробуйте сохранить фотографию ещё раз.');
+      Alert.alert(t.saveError, t.retry);
     } finally {
       setIsSaving(false);
     }
   };
 
   const progressWidth = `${(completedSteps / pipelineSteps.length) * 100}%` as `${number}%`;
-  const activeStep = pipelineSteps[Math.min(completedSteps, pipelineSteps.length - 1)];
+  const percent = Math.round(completedSteps / pipelineSteps.length * 100);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -117,12 +120,19 @@ export default function HomeScreen() {
           <View style={styles.brandRow}>
             <Image source={require('../assets/icon.png')} style={styles.brandIcon} />
             <View style={styles.brandText}>
-              <Text style={styles.eyebrow}>ОФЛАЙН · НА ЭТОМ УСТРОЙСТВЕ</Text>
-              <Text style={styles.title}>RePixel</Text>
+              <Text style={styles.eyebrow}>{t.offline}</Text>
+              <View style={styles.titleRow}>
+                <Text style={styles.title}>RePixel</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t.language}
+                  disabled={isProcessing || isSaving} hitSlop={5} onPress={chooseLanguage}
+                  style={styles.languageButton}>
+                  <Text style={styles.languageText}>{language.toUpperCase()} ▾</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
           <Text style={styles.subtitle}>
-            Семь преобразований подряд. Фото никуда не отправляется.
+            {t.intro}
           </Text>
         </View>
 
@@ -132,11 +142,11 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.emptyPreview}>
               <Text style={styles.imageGlyph}>▧</Text>
-              <Text style={styles.emptyTitle}>Выберите фотографию</Text>
-              <Text style={styles.emptyHint}>Поддерживаемые форматы зависят от устройства</Text>
+              <Text style={styles.emptyTitle}>{t.empty}</Text>
+              <Text style={styles.emptyHint}>{t.formats}</Text>
             </View>
           )}
-          {photo ? <Text style={styles.fileName} numberOfLines={1}>{resultUri ? 'Результат · PNG' : photo.name}</Text> : null}
+          {photo ? <Text style={styles.fileName} numberOfLines={1}>{resultUri ? t.result : photo.name}</Text> : null}
         </View>
 
         <Pressable
@@ -145,31 +155,28 @@ export default function HomeScreen() {
           onPress={pickPhoto}
           style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed, (isProcessing || isSaving) && styles.disabled]}
         >
-          <Text style={styles.secondaryButtonText}>{photo ? 'Выбрать другое фото' : 'Выбрать фото'}</Text>
+          <Text style={styles.secondaryButtonText}>{photo ? t.another : t.choose}</Text>
         </Pressable>
 
-        {photo && !resultUri ? (
+        {photo && !resultUri && !isProcessing ? (
           <Pressable
             accessibilityRole="button"
-            disabled={isProcessing}
             onPress={startProcessing}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, isProcessing && styles.disabled]}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
           >
-            {isProcessing ? <ActivityIndicator color="#FFFFFF" /> : null}
-            <Text style={styles.primaryButtonText}>{isProcessing ? 'Обрабатываем…' : 'Начать обработку'}</Text>
+            <Text style={styles.primaryButtonText}>{t.start}</Text>
           </Pressable>
         ) : null}
 
         {isProcessing ? (
-          <View accessibilityLiveRegion="polite" style={styles.progressCard}>
+          <View accessibilityRole="progressbar" accessibilityLabel={t.processing} accessibilityValue={{ min: 0, max: 100, now: percent }} style={styles.progressCard}>
             <View style={styles.progressLabels}>
-              <Text style={styles.progressTitle}>Этап {Math.min(completedSteps + 1, pipelineSteps.length)} из {pipelineSteps.length}</Text>
-              <Text style={styles.progressPercent}>{Math.round((completedSteps / pipelineSteps.length) * 100)}%</Text>
+              <Text style={styles.progressTitle}>{t.processing}</Text>
+              <Text style={styles.progressPercent}>{percent}%</Text>
             </View>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: progressWidth }]} />
             </View>
-            <Text style={styles.stageLabel}>{activeStep.label}</Text>
           </View>
         ) : null}
 
@@ -177,7 +184,7 @@ export default function HomeScreen() {
           <View style={styles.resultSection}>
             <View style={styles.successLabel}>
               <Text style={styles.successDot}>●</Text>
-              <Text style={styles.successText}>Готово · PNG</Text>
+              <Text style={styles.successText}>{t.ready}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -186,22 +193,12 @@ export default function HomeScreen() {
               style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, isSaving && styles.disabled]}
             >
               {isSaving ? <ActivityIndicator color="#FFFFFF" /> : null}
-              <Text style={styles.primaryButtonText}>{isSaving ? 'Сохраняем…' : 'Сохранить в галерею'}</Text>
+              <Text style={styles.primaryButtonText}>{isSaving ? t.saving : t.save}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View style={styles.stepsCard}>
-          <Text style={styles.stepsHeading}>ПОСЛЕДОВАТЕЛЬНОСТЬ</Text>
-          {pipelineSteps.map((step, index) => (
-            <View key={`${index}-${step.label}`} style={styles.stepRow}>
-              <Text style={styles.stepNumber}>{index + 1}</Text>
-              <Text style={styles.stepText}>{step.label}</Text>
-              {completedSteps > index ? <Text style={styles.stepCheck}>✓</Text> : null}
-            </View>
-          ))}
-        </View>
-        <Text style={styles.author}>RePixel · Автор — Aidenyatko</Text>
+        <Text style={styles.author}>{t.author}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -230,6 +227,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1.2,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
+  languageButton: { backgroundColor: '#E2EAF9', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 13, marginTop: 5 },
+  languageText: { color: '#24477D', fontSize: 14, fontWeight: '700' },
   title: {
     color: '#14243B',
     fontSize: 30,
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   progressTrack: {
-    height: 8,
+    height: 6,
     backgroundColor: '#E8EDF5',
     borderRadius: 8,
     overflow: 'hidden',
@@ -349,11 +349,6 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#3974E8',
     borderRadius: 8,
-  },
-  stageLabel: {
-    color: '#65758B',
-    fontSize: 13,
-    marginTop: 10,
   },
   resultSection: {
     gap: 10,
@@ -374,41 +369,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   author: { textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
-  stepsCard: {
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E7EF',
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 11,
-  },
-  stepsHeading: {
-    color: '#8290A2',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-    marginBottom: 2,
-  },
-  stepRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  stepNumber: {
-    color: '#5677A8',
-    fontSize: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-    width: 20,
-  },
-  stepText: {
-    color: '#354960',
-    flex: 1,
-    fontSize: 13,
-  },
-  stepCheck: {
-    color: '#16845B',
-    fontSize: 15,
-    fontWeight: '800',
-  },
 });
