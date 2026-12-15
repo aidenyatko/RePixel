@@ -111,7 +111,7 @@ export default function HomeScreen() {
   };
 
   const progressWidth = `${(completedSteps / pipelineSteps.length) * 100}%` as `${number}%`;
-  const activeStep = pipelineSteps[Math.min(completedSteps, pipelineSteps.length - 1)];
+  const percent = Math.round(completedSteps / pipelineSteps.length * 100);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -158,28 +158,25 @@ export default function HomeScreen() {
           <Text style={styles.secondaryButtonText}>{photo ? t.another : t.choose}</Text>
         </Pressable>
 
-        {photo && !resultUri ? (
+        {photo && !resultUri && !isProcessing ? (
           <Pressable
             accessibilityRole="button"
-            disabled={isProcessing}
             onPress={startProcessing}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, isProcessing && styles.disabled]}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
           >
-            {isProcessing ? <ActivityIndicator color="#FFFFFF" /> : null}
-            <Text style={styles.primaryButtonText}>{isProcessing ? t.processing : t.start}</Text>
+            <Text style={styles.primaryButtonText}>{t.start}</Text>
           </Pressable>
         ) : null}
 
         {isProcessing ? (
-          <View accessibilityLiveRegion="polite" style={styles.progressCard}>
+          <View accessibilityRole="progressbar" accessibilityLabel={t.processing} accessibilityValue={{ min: 0, max: 100, now: percent }} style={styles.progressCard}>
             <View style={styles.progressLabels}>
-              <Text style={styles.progressTitle}>{t.step} {Math.min(completedSteps + 1, pipelineSteps.length)} {t.of} {pipelineSteps.length}</Text>
-              <Text style={styles.progressPercent}>{Math.round((completedSteps / pipelineSteps.length) * 100)}%</Text>
+              <Text style={styles.progressTitle}>{t.processing}</Text>
+              <Text style={styles.progressPercent}>{percent}%</Text>
             </View>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: progressWidth }]} />
             </View>
-            <Text style={styles.stageLabel}>{t[activeStep.label]}</Text>
           </View>
         ) : null}
 
@@ -201,16 +198,6 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <View style={styles.stepsCard}>
-          <Text style={styles.stepsHeading}>{t.steps}</Text>
-          {pipelineSteps.map((step, index) => (
-            <View key={`${index}-${step.label}`} style={styles.stepRow}>
-              <Text style={styles.stepNumber}>{index + 1}</Text>
-              <Text style={styles.stepText}>{t[step.label]}</Text>
-              {completedSteps > index ? <Text style={styles.stepCheck}>✓</Text> : null}
-            </View>
-          ))}
-        </View>
         <Text style={styles.author}>{t.author}</Text>
       </ScrollView>
     </SafeAreaView>
@@ -353,7 +340,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   progressTrack: {
-    height: 8,
+    height: 6,
     backgroundColor: '#E8EDF5',
     borderRadius: 8,
     overflow: 'hidden',
@@ -362,11 +349,6 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#3974E8',
     borderRadius: 8,
-  },
-  stageLabel: {
-    color: '#65758B',
-    fontSize: 13,
-    marginTop: 10,
   },
   resultSection: {
     gap: 10,
@@ -387,41 +369,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   author: { textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
-  stepsCard: {
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E7EF',
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 11,
-  },
-  stepsHeading: {
-    color: '#8290A2',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-    marginBottom: 2,
-  },
-  stepRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  stepNumber: {
-    color: '#5677A8',
-    fontSize: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-    width: 20,
-  },
-  stepText: {
-    color: '#354960',
-    flex: 1,
-    fontSize: 13,
-  },
-  stepCheck: {
-    color: '#16845B',
-    fontSize: 15,
-    fontWeight: '800',
-  },
 });
