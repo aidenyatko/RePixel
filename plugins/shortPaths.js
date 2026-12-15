@@ -1,21 +1,28 @@
-const { withProjectBuildGradle } = require('expo/config-plugins');
+const { withGradleProperties, withAppBuildGradle } = require('expo/config-plugins');
 
-const config = `
+const rule = `
 if (System.getProperty("os.name").startsWith("Windows")) {
-    subprojects { module ->
-        module.pluginManager.withPlugin("com.android.library") {
-            module.android.defaultConfig.externalNativeBuild.cmake.arguments.add("-DCMAKE_OBJECT_PATH_MAX=245")
-        }
-        module.pluginManager.withPlugin("com.android.application") {
-            module.android.defaultConfig.externalNativeBuild.cmake.arguments.add("-DCMAKE_OBJECT_PATH_MAX=245")
+    tasks.matching { it.name == "generateAutolinkingNewArchitectureFiles" }.configureEach {
+        def cmakeFile = project.layout.buildDirectory.file("generated/autolinking/src/main/jni/Android-autolinking.cmake")
+        doLast {
+            def file = cmakeFile.get().asFile
+            file.text = file.text.replace("rngesturehandler_codegen_autolinked_build", "gh")
         }
     }
 }
 `;
 
-module.exports = (app) => withProjectBuildGradle(app, (mod) => {
-  if (!mod.modResults.contents.includes('CMAKE_OBJECT_PATH_MAX')) {
-    mod.modResults.contents += config;
-  }
-  return mod;
-});
+module.exports = (app) => {
+  app = withGradleProperties(app, (mod) => {
+    const key = 'expo.android.cmakeObjectPathMax';
+    mod.modResults = mod.modResults.filter((entry) => entry.key !== key);
+    mod.modResults.push({ type: 'property', key, value: '245' });
+    return mod;
+  });
+  return withAppBuildGradle(app, (mod) => {
+    if (!mod.modResults.contents.includes('rngesturehandler_codegen_autolinked_build')) {
+      mod.modResults.contents += rule;
+    }
+    return mod;
+  });
+};
