@@ -34,7 +34,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "release": "powershell.exe -NoProfile -File scripts/release.ps1",
+    "release": "pwsh -NoProfile -File scripts/release.ps1",
     "test": "node --experimental-strip-types --test tests/core.test.mjs"
   },
   "private": true
