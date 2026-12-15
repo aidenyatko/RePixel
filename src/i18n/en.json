@@ -23,5 +23,13 @@
   "save": "Save to gallery",
   "language": "Language",
   "storage": "Couldn’t save the language. Please try again.",
-  "close": "Close"
+  "close": "Close",
+  "cancel": "Cancel",
+  "cancelling": "Cancelling…",
+  "tooLarge": "Choose a smaller photo (up to 16 MP and 8192 pixels per side).",
+  "disk": "Free up some space and try again.",
+  "memory": "Not enough memory. Try a smaller photo.",
+  "missing": "File unavailable. Choose the photo again.",
+  "unsupported": "This format is not supported on your device.",
+  "failed": "Something went wrong. Please try again."
 }
