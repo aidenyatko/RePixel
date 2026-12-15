@@ -196,6 +196,7 @@ export default function HomeScreen() {
             </View>
           ))}
         </View>
+        <Text style={styles.author}>RePixel · Автор — Aidenyatko</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -364,6 +365,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  author: { textAlign: 'center', color: '#526580', fontSize: 13, paddingVertical: 8 },
   stepsCard: {
     padding: 16,
     backgroundColor: '#FFFFFF',
