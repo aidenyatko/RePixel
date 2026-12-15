@@ -3,7 +3,7 @@
     "name": "RePixel",
     "slug": "repixel",
     "scheme": "photopipeline",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.codex.photopipeline",
-      "versionCode": 4,
+      "versionCode": 5,
       "blockedPermissions": [
         "android.permission.INTERNET",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -33,6 +33,7 @@
     "plugins": [
       "expo-router",
       "./plugins/shortPaths",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 144, "backgroundColor": "#DED7FF" }],
       [
         "expo-media-library",
         {
