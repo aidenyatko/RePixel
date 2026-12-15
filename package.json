@@ -1,6 +1,6 @@
 {
   "name": "repixel",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "author": "Aidenyatko",
   "main": "expo-router/entry",
   "dependencies": {
