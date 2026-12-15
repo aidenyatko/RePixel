@@ -22,5 +22,6 @@
   "saving": "Saving…",
   "save": "Save to gallery",
   "language": "Language",
-  "storage": "Couldn’t save the language. Please try again."
+  "storage": "Couldn’t save the language. Please try again.",
+  "close": "Close"
 }
