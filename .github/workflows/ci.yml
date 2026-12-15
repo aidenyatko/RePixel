@@ -2,6 +2,7 @@ name: Android checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -42,3 +43,18 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Enable hardware acceleration for the disposable emulator
+        if: github.event_name == 'workflow_dispatch'
+        run: sudo setfacl -m u:$USER:rw /dev/kvm
+      - name: Run Android UI tests on demand
+        if: github.event_name == 'workflow_dispatch'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            python3 tests/android_e2e.py emulator-5554
