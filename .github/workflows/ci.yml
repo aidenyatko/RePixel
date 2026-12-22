@@ -26,10 +26,15 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npx expo prebuild --platform android --no-install
+      # Hash the generated Gradle files after prebuild. Keep native build trees out of the cache.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/codex/repixel-redesign' }}
       - name: Build Android APK
         env:
           NODE_ENV: production
-        run: bash android/gradlew -p android app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --max-workers=2
+        run: bash android/gradlew -p android app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --max-workers=2 --build-cache
       - name: Check APK signature and offline permissions
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
