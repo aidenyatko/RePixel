@@ -26,8 +26,8 @@ export const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  brandIcon: { width: 54, height: 54, borderRadius: 14 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  brandIcon: { width: 52, height: 52, borderRadius: 14 },
   brandText: { flex: 1 },
   eyebrow: {
     color: '#5070A5',
@@ -40,7 +40,7 @@ export const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 30,
     fontWeight: '800',
-    marginTop: 8,
+    marginTop: 4,
   },
   subtitle: {
     color: colors.muted,
@@ -62,7 +62,7 @@ export const styles = StyleSheet.create({
     resizeMode: 'contain',
   },
   emptyPreview: {
-    height: 220,
+    minHeight: 220,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
@@ -73,6 +73,7 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   emptyTitle: {
+    textAlign: 'center',
     color: '#263A56',
     fontSize: 17,
     fontWeight: '700',
@@ -113,6 +114,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryButtonText: {
+    textAlign: 'center',
     color: '#294466',
     fontSize: 15,
     fontWeight: '700',
