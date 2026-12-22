@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LanguagePicker } from '../src/i18n/LanguagePicker';
@@ -9,46 +10,52 @@ import { styles } from '../src/theme';
 export default function HomeScreen() {
   const { language, t, chooseLanguage } = useLanguage();
   const { photo, resultUri, pickPhoto, startProcessing, saveToGallery, cancel,
-    isProcessing, isSaving, busy, cancelling, percent } = usePhotoProcessor(t);
+    isProcessing, isSaving, isSaved, busy, cancelling, percent } = usePhotoProcessor(t);
   if (!language) return null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.heading}>
-          <View style={styles.brandRow}>
+        <View style={styles.brandRow}>
+          <View style={styles.brand}>
             <Image source={require('../assets/icon.png')} style={styles.brandIcon} />
-            <View style={styles.brandText}>
-              <Text style={styles.eyebrow}>{t.offline}</Text>
-              <View style={styles.titleRow}>
-                <Text style={styles.title}>RePixel</Text>
-                <LanguagePicker language={language} title={t.language} closeLabel={t.close}
-                  disabled={busy} onSelect={chooseLanguage} />
-              </View>
-            </View>
+            <Text style={styles.title} adjustsFontSizeToFit numberOfLines={1}>RePixel</Text>
           </View>
-          <Text style={styles.subtitle}>
-            {t.intro}
-          </Text>
+          <View style={styles.headerActions}>
+            <Link href="/faq" asChild>
+              <Pressable accessibilityLabel={t.faq} accessibilityRole="link"
+                style={styles.help} android_ripple={{ color: '#D7E1F3', radius: 24 }}>
+                <Text style={styles.helpText} maxFontSizeMultiplier={1.5}>?</Text>
+              </Pressable>
+            </Link>
+            <LanguagePicker language={language} title={t.language} closeLabel={t.close}
+              disabled={busy} onSelect={chooseLanguage} />
+          </View>
         </View>
 
-        <PhotoPreview photo={photo} resultUri={resultUri} t={t} />
-
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={pickPhoto}
-          style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed, busy && styles.disabled]}
-        >
-          <Text style={styles.secondaryButtonText}>{photo ? t.another : t.choose}</Text>
-        </Pressable>
+        {photo ? (
+          <PhotoPreview photo={photo} resultUri={resultUri} isSaved={isSaved} t={t} />
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t.choose}
+            disabled={busy} onPress={pickPhoto}
+            style={styles.actionGroup}>
+            {({ pressed }) => (
+              <>
+                <View style={[styles.card, styles.emptyPreview, pressed && styles.surfacePressed]}>
+                  <Text accessible={false} style={styles.imageGlyph}>▧</Text>
+                  <Text style={styles.emptyTitle}>{t.empty}</Text>
+                </View>
+                <View style={[styles.secondaryButton, pressed && styles.surfacePressed, busy && styles.disabled]}>
+                  <Text style={styles.secondaryButtonText}>{t.choose}</Text>
+                </View>
+              </>
+            )}
+          </Pressable>
+        )}
 
         {photo && !resultUri && !isProcessing ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy} onPress={startProcessing}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-          >
+          <Pressable accessibilityRole="button" disabled={busy} onPress={startProcessing}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, busy && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{t.start}</Text>
           </Pressable>
         ) : null}
@@ -57,22 +64,19 @@ export default function HomeScreen() {
           <ProgressBar percent={percent} cancel={cancel} cancelling={cancelling} t={t} />
         ) : null}
 
-        {resultUri ? (
-          <View style={styles.resultSection}>
-            <View style={styles.successLabel}>
-              <Text style={styles.successDot}>●</Text>
-              <Text style={styles.successText}>{t.ready}</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              disabled={isSaving}
-              onPress={saveToGallery}
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, isSaving && styles.disabled]}
-            >
-              {isSaving ? <ActivityIndicator color="#FFFFFF" /> : null}
-              <Text style={styles.primaryButtonText}>{isSaving ? t.saving : t.save}</Text>
-            </Pressable>
-          </View>
+        {resultUri && !isSaved ? (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={saveToGallery}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, busy && styles.disabled]}>
+            {isSaving ? <ActivityIndicator color="#FFFFFF" /> : null}
+            <Text style={styles.primaryButtonText}>{isSaving ? t.saving : t.save}</Text>
+          </Pressable>
+        ) : null}
+
+        {photo && !isProcessing ? (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={pickPhoto}
+            style={({ pressed }) => [styles.secondaryButton, pressed && styles.surfacePressed, busy && styles.disabled]}>
+            <Text style={styles.secondaryButtonText}>{t.another}</Text>
+          </Pressable>
         ) : null}
 
         <Text style={styles.author}>by Aidenyatko</Text>

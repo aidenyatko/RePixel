@@ -28,10 +28,11 @@ def shell(*args):
     return run("shell", *args)
 
 
-def screen():
+def screen(*, clickable_only=False):
     raw = run("exec-out", "uiautomator", "dump", "/dev/tty")
     root = ET.fromstring(raw[:raw.index("</hierarchy>") + len("</hierarchy>")])
-    return [(el.get("text") or el.get("content-desc"), el.get("bounds")) for el in root.iter("node")]
+    return [(el.get("text") or el.get("content-desc"), el.get("bounds"))
+            for el in root.iter("node") if not clickable_only or el.get("clickable") == "true"]
 
 
 def locate(label):
@@ -50,36 +51,89 @@ def tap(label):
     time.sleep(.6)
 
 
+def choose_photo(label, name, use_button):
+    # The empty preview and the white button share one accessible target.
+    matches = [bounds for text, bounds in screen(clickable_only=True) if text and
+               (text == label or text.startswith(label + ","))]
+    assert len(matches) == 1, matches
+    left, top, right, bottom = map(int, re.findall(r"\d+", matches[0]))
+    y = bottom - (bottom - top) // 12 if use_button else (top + bottom) // 2
+    shell("input", "tap", str((left + right) // 2), str(y))
+    time.sleep(1)
+    items = screen()
+    if not any(text and (text == name or text.startswith(name + ",")) for text, _ in items):
+        # DocumentsUI may initially show an empty Recent list on fresh emulators.
+        drawer = next((text for text, _ in items if text in
+                       ("Show roots", "Show navigation drawer", "Open navigation drawer")), None)
+        if drawer:
+            tap(drawer)
+            tap("Downloads")
+    tap(name)
+
+
 def restart():
     shell("am", "force-stop", app)
     shell("am", "start", "-W", "-n", app + "/.MainActivity")
     time.sleep(2)
 
 
+# Top left, top right, bottom left, bottom right.
+QUADRANTS = ((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0))
+
+
 def png(width, height):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    line = b"\0" + b"\xff\x80\x00" * width
+    rows = [b"\0" + bytes(left) * (width // 2) + bytes(right) * (width - width // 2)
+            for left, right in (QUADRANTS[:2], QUADRANTS[2:])]
     compressor = zlib.compressobj(1)
-    pixels = b"".join(compressor.compress(line) for _ in range(height)) + compressor.flush()
+    pixels = b"".join(compressor.compress(rows[y >= height // 2]) for y in range(height)) + compressor.flush()
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
 
 
+def verify_quadrants(data):
+    # pngjs is already installed by npm ci. Both pairs of flips cancel out.
+    samples = json.loads(subprocess.check_output(["node", "-e", """
+        const png = require('pngjs').PNG.sync.read(require('fs').readFileSync(0));
+        if (png.width !== 1536 || png.height !== 1024) throw Error('Unexpected PNG dimensions');
+        const samples = [];
+        for (const y of [256, 768]) for (const x of [384, 1152]) {
+            const i = 4 * (y * png.width + x);
+            samples.push([...png.data.subarray(i, i + 4)]);
+        }
+        console.log(JSON.stringify(samples));
+    """], input=data, timeout=30))
+    for actual, expected in zip(samples, QUADRANTS):
+        # JPEG and WebP can alter channel values even at maximum quality.
+        assert actual[3] == 255 and all(abs(a-b) <= 12 for a, b in zip(actual, expected)), samples
+
+
+MEDIA = "content://media/external/images/media"
+
+
 def gallery():
-    return set(shell("content", "query", "--uri", "content://media/external/images/media",
-                     "--projection", "_display_name:width:height:mime_type").splitlines())
+    rows = shell("content", "query", "--uri", MEDIA, "--projection", "_id:width:height:mime_type")
+    return {match[1]: match[2] for match in re.finditer(r"_id=(\d+), (.*)", rows)}
 
 
 restart()
 items = screen()
-lang = next(code for code, strings in translations.items() if any(t == strings["choose"] for t, _ in items))
+lang = next(code for code, strings in translations.items() if any(t and t.startswith(strings["choose"]) for t, _ in items))
 for code, name in [("en","English"), ("uk","Українська"), ("ru","Русский")]:
     tap(translations[lang]["language"])
     tap(name)
     restart()
     locate(translations[code]["choose"])
     locate("by Aidenyatko")
+    strings = translations[code]
+    details = [strings[key] for key in ("intro", "offline", "formats")]
+    assert not any(text in details for text, _ in screen())
+    tap(strings["faq"])
+    for detail in details:
+        locate(detail)
+    shell("input", "keyevent", "KEYCODE_BACK")
+    locate(strings["choose"])
     lang = code
     print("Persisted", code, flush=True)
 
@@ -96,15 +150,29 @@ with tempfile.TemporaryDirectory() as tmp:
         run("push", str(path), target)
         shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + target)
         before = gallery()
-        tap(t["choose"])
-        tap(name)
+        choose_photo(t["choose"], name, use_button=name == "rp-large.png")
         if message:
             locate(t[message])
             tap("OK")
             assert before == gallery()
         else:
+            assert int(locate(t["start"])[1]) < int(locate(t["another"])[1])
+            tap(t["faq"])
+            locate(t["intro"])
+            shell("input", "keyevent", "KEYCODE_BACK")
             tap(t["start"])
+            locate(t["ready"])
+            assert int(locate(t["save"])[1]) < int(locate(t["another"])[1])
             tap(t["save"])
             locate(t["saved"])
-            assert any("width=1536, height=1024, mime_type=image/png" in row for row in gallery() - before)
+            locate(t["another"])
+            assert not any(text in (t["save"], t["ready"]) for text, _ in screen())
+            after = gallery()
+            added = after.keys() - before.keys()
+            assert len(added) == 1, added
+            media_id = next(iter(added))
+            assert "width=1536, height=1024, mime_type=image/png" in after[media_id]
+            saved = subprocess.check_output([str(adb), "-s", serial, "exec-out", "content", "read",
+                                             "--uri", MEDIA + "/" + media_id], timeout=30)
+            verify_quadrants(saved)
         print("Passed", name, flush=True)

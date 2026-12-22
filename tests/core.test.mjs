@@ -99,3 +99,12 @@ test('locale selection and translation parity', () => {
     assert.ok(Object.values(dict).every(value => value.trim()));
   }
 });
+
+test('photo picker explains the PNG output and enforced size limits in each language', () => {
+  for (const code of ['en', 'ru', 'uk']) {
+    const t = JSON.parse(readFileSync('src/i18n/' + code + '.json', 'utf8'));
+    for (const key of ['intro', 'start', 'ready', 'saved']) assert.match(t[key], /PNG/);
+    assert.match(t.formats, /16.*8192/);
+    assert.notEqual(t.ready, t.saved);
+  }
+});
