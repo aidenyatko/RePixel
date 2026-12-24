@@ -5,7 +5,10 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="faq" options={{ title: 'FAQ', headerBackButtonDisplayMode: 'minimal' }} />
+      </Stack>
     </>
   );
 }
