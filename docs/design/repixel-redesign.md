@@ -1,34 +1,35 @@
-# RePixel — корректировка главного экрана
+# RePixel home screen redesign
 
-По уточнению владельца на главном экране остаются логотип, название RePixel, выбор языка, карточка, действия с фото и автор. Кнопка «?» рядом с языком открывает отдельный экран FAQ с пояснениями об офлайн-обработке, PNG-копии, сохранении и ограничениях размера. При возврате сохраняется состояние фото. Нижняя навигация не нужна.
+The home screen retains the logo, RePixel name, language selector, image card, photo actions, and author attribution. The question-mark button next to the language selector opens a dedicated FAQ explaining offline processing, PNG export, saving, and image-size limits. Returning from the FAQ preserves the selected image. A bottom navigation bar is not required.
 
-## Референсы (локальные оригиналы пользователя — в Git и GitHub не отправлять)
-- [Текущий Android-экран](current-android.jpg)
-- [Сравнение с направляющими: слева текущий, справа целевой](comparison-target.jpg)
+## Design references (owner's local originals; do not publish)
 
-Оба JPEG исключены из Git через .gitignore. Они остаются на ПК; при клонировании репозитория изображения отсутствуют. Не использовать git add -f и не публиковать их отдельными артефактами.
+The original Android screenshot (`current-android.jpg`) and annotated comparison (`comparison-target.jpg`, current screen on the left and target on the right) are local-only references. Both JPEGs are excluded from Git through `.gitignore` and are not available in a cloned repository. Do not force-add them or publish them as separate artifacts.
 
-Красные горизонтальные и синие вертикальные линии — только разметка для проверки, не элементы UI. Ориентир — пропорции правого варианта. Первый скрин помогает определить исходное состояние. Не пытаться перенести пиксельные координаты буквально: использовать согласованные размеры, отступы и выравнивание в dp с учётом ширины, safe areas и размера шрифта.
+Red horizontal and blue vertical guide lines are annotations used for visual inspection, not UI elements. The target is the proportions of the right-hand reference. The first screenshot provides the baseline. Do not copy pixel coordinates literally; use consistent dimensions, spacing, and alignment in density-independent pixels, allowing for screen width, safe areas, and font scaling.
 
-## Что исправить
-1. Шапка: уменьшить контейнер логотипа относительно исходного; выровнять его относительно заголовка RePixel. Сравнить отступы между логотипом, заголовком и языковым переключателем с правым референсом.
-2. Языковой переключатель: компактный белый pill с тонкой границей, выровненный по горизонтали и вертикали; сохранять функциональность и доступность.
-3. Вынести пояснения в FAQ на выбранном языке (EN, UK, RU). На узких экранах разрешить перенос группы «?» и выбора языка на следующую строку.
-4. Карточка выбора изображения: сохранить большой белый скруглённый блок; согласовать левый/правый край, высоту, вертикальный центр пикера и подписи. Сохранить иконку, локализацию и состояние выбора.
-5. Главная кнопка: целевой белый вариант с тонкой границей и тёмным текстом, без синего фона; ширина и скругления согласованы с карточкой. Проверить контраст, активное/disabled/pressed состояния. Не менять поведение.
-6. Проверить аномальный визуальный элемент над фразой «Виберіть фото» на первом скрине; исправить только если он действительно относится к UI, а не к изображению/пользовательской разметке.
-7. На других Android-ширинах и при локализациях блоки не перекрываются, текст не обрезается. Сохранить текущий логотип, шрифт, offline-first поведение, обработку изображений, навигацию и существующие светлую/тёмную темы, если они есть. Не менять другие экраны без необходимости.
+## Design requirements
 
-## Рабочий процесс Codex CLI
-Ровно два дочерних агента: **Programmer** реализует, **Reviewer** независимо проверяет diff, соответствие обоим референсам и отсутствие регрессий. Координатор последовательно запускает программиста, затем ревьювера; при блокирующих замечаниях возвращает тому же программисту и повторно проверяет тем же ревьювером. Дополнительные дочерние агенты не нужны.
+1. **Header:** Reduce the logo container relative to the baseline and align it with the RePixel title. Compare spacing between the logo, title, and language selector against the target reference.
+2. **Language selector:** Use a compact white pill with a thin border, aligned horizontally and vertically. Preserve its functionality and accessibility.
+3. **FAQ:** Move explanatory content to the FAQ in the selected language (EN, UK, RU). On narrow screens, allow the FAQ button and language selector group to wrap onto the next row.
+4. **Image picker:** Keep the large white rounded card. Align its edges, height, vertical center, picker, and label. Preserve the icon, localization, and image-selection state.
+5. **Primary action:** Use the target white button with a thin border and dark text, without a blue background. Match its width and corner radius to the card. Verify contrast, active, disabled, and pressed states. Do not change behavior.
+6. **Visual anomaly:** Inspect the unexpected element above the Ukrainian "Choose a photo" label in the baseline screenshot. Correct it only if it belongs to the UI rather than the photograph or reference annotations.
+7. **Responsiveness:** Ensure blocks do not overlap or truncate text at different Android screen widths and in all supported languages. Preserve the current logo, font, offline-first behavior, image-processing pipeline, routing, and any existing light/dark theme behavior. Avoid unrelated screen changes.
+
+## Original Codex CLI workflow
+
+The original redesign used exactly two child agents: a **Programmer**, who implemented changes, and a **Reviewer**, who independently checked the diff, both references, and regressions. The coordinator ran them sequentially and returned blocking findings to the same programmer before repeating the review with the same reviewer.
 
 ## Definition of done
-- Правый вариант второго референса достигнут по пропорциям и выравниванию; направляющие отсутствуют в UI.
-- Функционал и доступность не сломаны. Проверены основные размеры Android и локализации.
-- Выполнить npm test, npm run lint, npx tsc --noEmit; следовать AGENTS.md и версии Expo SDK. Если возможно, собрать Android и приложить фактический скриншот до/после в отчёт, но не выдавать статическую проверку за тест на устройстве.
-- Независимый Reviewer проверил diff и тесты; все блокирующие замечания исправлены.
-- После положительного ревью включить в коммит только файлы задачи и эту документацию. Оба JPEG оставить строго локально. Не добавлять сторонние файлы, секреты и артефакты сборки.
-- После проверки разрешено отправить только ветку `codex/repixel-redesign` в одноимённую ветку проверенного приватного репозитория [origin](https://github.com/aidenyatko/RePixel). Локальная и удалённая ветки `master` остаются на `2aaa32c`.
-- В отчёте указать результаты проверок, ограничения, хеш коммита и статус отправки.
 
-Ничего из этого не требует менять алгоритм обработки изображений.
+- Match the proportions and alignment of the target reference without displaying its guide lines.
+- Preserve functionality and accessibility; verify representative Android widths and all supported languages.
+- Run `npm test`, `npm run lint`, and `npx tsc --noEmit` in the established isolated development environment. Follow AGENTS.md and the applicable Expo SDK version. If possible, build the Android APK and include actual before/after screenshots in the local report; do not present static inspection as device testing.
+- Obtain an independent review of the diff and test results, and resolve blocking findings.
+- Commit only the relevant task files and documentation after review. Keep both JPEG references strictly local. Do not stage unrelated files, secrets, or build artifacts.
+- The original rollout targeted the `codex/repixel-redesign` branch on [GitHub](https://github.com/aidenyatko/RePixel), leaving the then-current master commit (`2aaa32c`) intact during that iteration. Any future push or merge requires the owner's authorization.
+- Report verification results, limitations, the commit hash, and publication status.
+
+The redesign does not require changing the image-processing algorithm.
