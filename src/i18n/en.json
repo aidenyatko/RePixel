@@ -33,5 +33,7 @@
   "faq": "Frequently asked questions",
   "whatQuestion": "What does RePixel do?",
   "whereQuestion": "Where is my photo processed?",
-  "limitsQuestion": "What are the size limits?"
+  "limitsQuestion": "What are the size limits?",
+  "repixelQuestion": "Can re-pixelization affect AI labels?",
+  "repixelAnswer": "RePixel rebuilds the selected image into a new PNG on your device. One possible use is exporting an image that a platform may no longer label as AI-generated. The result depends on the platform's detection rules and is not guaranteed. Re-pixelization does not change the original source of the image."
 }

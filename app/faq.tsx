@@ -14,6 +14,7 @@ export default function FaqScreen() {
           [t.whatQuestion, t.intro],
           [t.whereQuestion, t.offline],
           [t.limitsQuestion, t.formats],
+          [t.repixelQuestion, t.repixelAnswer],
         ].map(([question, answer]) => (
           <View style={[styles.card, styles.faqItem]} key={question}>
             <Text accessibilityRole="header" style={styles.question}>{question}</Text>
