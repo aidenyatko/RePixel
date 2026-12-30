@@ -1,52 +1,83 @@
 # RePixel
 
-Небольшое Android-приложение на React Native и Expo. Оно позволяет выбрать изображение, выполнить семь последовательных преобразований на устройстве и сохранить итоговый PNG в галерею. Фотографии не загружаются в сеть.
+RePixel is a small, offline-first Android application built with React Native and Expo. It rebuilds a selected image into a new PNG file directly on the device, preserving the original and allowing the result to be saved separately to the gallery. No image is uploaded to a server.
 
-## Запуск
+## Features
 
-Требуются Node.js 22.23+, JDK 17 и Android SDK с настроенным эмулятором или подключённым устройством.
+- Select an image using the Android system file picker.
+- Re-pixelize the image through a deterministic sequence of image transformations.
+- Track processing progress, cancel between native operations, and retry if necessary.
+- Export a new PNG to the gallery without modifying the original.
+- Use the app in English, Ukrainian, or Russian, entirely offline.
 
-```powershell
+One possible use case is that an external platform may classify the newly exported image differently, including its AI-generated-content label. This depends on the platform's detection rules and is not guaranteed; the origin of the image does not change.
+
+## Getting started
+
+The project requires Node.js 22.23+, JDK 17, and the Android SDK with a configured emulator or connected device. Run dependency installation, development builds, and automated checks in an isolated Docker environment rather than installing project dependencies on the host.
+
+```sh
 npm ci
 npm run android
 ```
 
-`npm run android` собирает Android release-вариант со встроенным JavaScript-кодом и запускает его на выбранном устройстве. Поэтому приложению не нужен доступ к Metro или интернету при запуске. Для просмотра экрана разработки можно запустить `npm start`.
+`npm run android` builds the Android release variant with an embedded JavaScript bundle and launches it on the selected device. The installed app does not require Metro or an internet connection to start. Use `npm start` when working with the development server.
 
-## Язык интерфейса
+## Image-processing pipeline
 
-При первом запуске RePixel выбирает язык устройства (английский, русский или украинский). Для других языков используется английский. Кнопка EN, RU или UK в шапке позволяет изменить выбор. Приложение сохраняет его локально до следующей смены языка или очистки данных.
+| Pass | Transformation | Output format |
+| --- | --- | --- |
+| 1 | Horizontal flip | JPEG |
+| 2 | Horizontal flip | WebP |
+| 3 | Vertical flip | PNG |
+| 4 | Vertical flip | PNG (final output) |
 
-## Как работает обработка
+The paired flips restore the original orientation. Each pass writes a separate file, and intermediate files are cleaned up. JPEG and WebP encoding can introduce compression loss; JPEG does not preserve transparency, and the final PNG cannot restore details lost during earlier encoding. Watermark removal is not guaranteed.
 
-1. Горизонтальное зеркальное отражение.
-2. Сохранение в JPEG.
-3. Горизонтальное зеркальное отражение.
-4. Сохранение в WebP.
-5. Вертикальное зеркальное отражение.
-6. Сохранение в PNG.
-7. Вертикальное зеркальное отражение.
+The Android file picker accepts `image/*`; the formats that can actually be decoded depend on the available device codecs. The decoder examines file content, not the filename.
 
-Во время обработки видны только полоса прогресса и процент выполнения. После седьмого шага PNG можно сохранить в галерею. Вход выбирается через системный Android-проводник по типу `image/*`; фактически читаемые форматы зависят от декодеров, доступных на устройстве. Декодер читает содержимое. Имя не управляет алгоритмом. JPEG не сохраняет прозрачность, а итоговый PNG не восстанавливает детали, потерянные при сжатии. Парные отражения восстанавливают ориентацию. Удаление водяных знаков не гарантируется.
+## Localization
 
-## Разрешения и приватность
+On first launch, RePixel uses the device language if it is English, Russian, or Ukrainian; otherwise, it defaults to English. The language selector in the header changes the active language and stores the choice locally using AsyncStorage.
 
-Приложение не запрашивает разрешение на интернет и не читает всю галерею. Для выбора изображения используется системный проводник, а на Android 9 и старше разрешение на запись в медиатеку запрашивается только при нажатии «Сохранить в галерею».
+Translations are provided by three bundled JSON dictionaries in `src/i18n/`. The custom `useLanguage` hook selects the appropriate dictionary. The FAQ and photo-processing interface use the same translation keys. No translation service or remote configuration is required.
 
-## Документы
+## Privacy and permissions
 
-- [Внутренний API](docs/API.md) — модули приложения и этапы обработки.
-- [Журнал решений](docs/decisions.md) — выбранные архитектурные решения и причины.
-- GitHub Actions проверяет типы, lint, тесты и нативную сборку, сохраняя тестовый APK на 7 дней. Для запуска нужен подключённый GitHub-репозиторий.
+RePixel does not request internet access or read the entire photo library. The system file picker provides access to the selected image. On Android 9 and earlier, the legacy media-library write permission is requested only when the user chooses to save the result.
 
-## Ограничения и отмена
+## Limits and cancellation
 
-До 16 миллионов пикселей, максимум 8192 пикселя по каждой стороне. Приложение отклоняет превышение без уменьшения фото. Проверка свободного места использует оценку с запасом. Отмена вступает в силу между нативными операциями. До завершения текущего вызова кодека следующая обработка заблокирована.
+Images are limited to 16 million pixels and 8192 pixels per side. Larger images are rejected rather than resized automatically. The app checks available disk space with a safety margin before processing. Cancellation is cooperative and takes effect between native operations; a new operation cannot start until the current codec call has finished.
 
-## Проверки
+## Testing
 
-В корне проекта выполните `npm test`, `npx tsc --noEmit`, `npm run lint`. Для проверки интерфейса на отдельном эмуляторе Android 17 с английским системным интерфейсом установите APK и выполните `python tests/android_e2e.py emulator-5554` (Python 3, ANDROID_HOME, порт из adb devices). Скрипт переключает язык приложения, создаёт тестовые изображения и сохраняет результат. Используйте временный эмулятор. На Windows задайте PYTHONIOENCODING=utf-8.
+Run the following checks in Docker from the project root:
 
-## Выпуск на Windows
+```sh
+npm test
+npx tsc --noEmit
+npm run lint
+```
 
-Команда `npm run release` требует PowerShell 7, JDK 17, Android SDK 37 и Build Tools 37.0.0. На машине владельца ожидаются RePixel.p12 с псевдонимом repixel и защищённый текущим профилем Windows password.xml в %USERPROFILE%\.repixel-signing. Не добавляйте их в Git. Храните отдельную защищённую резервную копию ключа и пароля. Отпечаток сертификата проверяется перед копированием в dist. Для независимой сборки с тестовым ключом используйте npm run android на отдельном эмуляторе. APK с тестовой подписью не устанавливается поверх версии Aidenyatko.
+For Android UI tests, install the APK on a disposable Android 17 emulator with an English system interface, then run:
+
+```sh
+python tests/android_e2e.py emulator-5554
+```
+
+This requires Python 3, `ANDROID_HOME`, and the emulator identifier from `adb devices`. The script switches the app language, creates test images, and saves the generated results. On Windows, set `PYTHONIOENCODING=utf-8`.
+
+GitHub Actions runs type checking, linting, automated tests, and the native Android build. The test-signed APK is retained for seven days.
+
+## Architecture and documentation
+
+- [Internal API](docs/API.md): module responsibilities and processing contracts.
+- [Architecture decisions](docs/decisions.md): design decisions, trade-offs, and implementation history.
+- [Home screen redesign](docs/design/repixel-redesign.md): UI requirements and verification criteria.
+
+## Release signing on Windows
+
+The `npm run release` script requires PowerShell 7, JDK 17, Android SDK 37, and Build Tools 37.0.0. The owner's signing setup uses `RePixel.p12` (alias `repixel`) and a Windows-user-protected `password.xml` in `%USERPROFILE%\.repixel-signing`. Never commit these files. Keep a separate protected backup of the signing key and password.
+
+The script verifies the signing-certificate fingerprint before copying the release APK to `dist`. Test-signed APKs cannot update an installed APK signed with the owner's release certificate.

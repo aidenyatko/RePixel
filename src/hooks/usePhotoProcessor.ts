@@ -8,7 +8,7 @@ type State =
   | { status: 'idle' }
   | { status: 'selected'; photo: Photo }
   | { status: 'processing' | 'cancelling'; photo: Photo; percent: number }
-  | { status: 'ready' | 'saving'; photo: Photo; result: string };
+  | { status: 'ready' | 'saving' | 'saved'; photo: Photo; result: string };
 
 export function usePhotoProcessor(t: typeof en) {
   const [state, setState] = useState<State>({ status: 'idle' });
@@ -94,16 +94,16 @@ export function usePhotoProcessor(t: typeof en) {
     setState({ ...state, status: 'saving' });
     try {
       await saveImage(state.result);
-      if (mounted.current) Alert.alert(t.done, t.saved);
+      if (mounted.current) setState({ ...state, status: 'saved' });
     } catch (error) {
+      if (mounted.current) setState(state);
       notify(error, t.saveError);
     } finally {
-      if (mounted.current) setState(state);
       locked.current = false;
     }
   }
 
   return { photo, resultUri, pickPhoto, startProcessing, saveToGallery, cancel, isProcessing, isSaving,
-    busy: picking || isProcessing || isSaving, cancelling: state.status === 'cancelling',
+    isSaved: state.status === 'saved', busy: picking || isProcessing || isSaving, cancelling: state.status === 'cancelling',
     percent: 'percent' in state ? state.percent : 0 };
 }

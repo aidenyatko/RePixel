@@ -1,18 +1,18 @@
-# Внутренний API RePixel
+# RePixel internal API
 
-Сетевого API нет. Модули работают внутри приложения.
+RePixel has no network API. Its modules operate entirely within the application.
 
-## src/processing/core.ts
+## `src/processing/core.ts`
 
-- `validateSize(width, height, free)` проверяет размеры и свободные байты до обработки.
-- `runPipeline(source, engine, signal, report)` принимает URI, адаптер кодека, AbortSignal и обработчик процента. Возвращает Promise с URI готового PNG. Движок создаёт отдельный файл при каждой записи. Он не должен перезаписывать исходник. Функция освобождения и удаление не должны бросать исключения.
-- `publish(uri, legacy, permission, save)` запрашивает разрешение только для старых устройств и передаёт результат в медиатеку.
-- `classify(error)` различает отказ в разрешении, нехватку места и памяти, отсутствующий, повреждённый или неподдерживаемый файл, отмену и прочие сбои. Нативные ошибки без точного кода классифицируются по сообщению, поэтому диагноз может быть приблизительным.
+- `validateSize(width, height, free)` validates image dimensions and available disk space before processing.
+- `runPipeline(source, engine, signal, report)` accepts a source URI, a codec adapter, an AbortSignal, and a progress callback. It returns a Promise containing the final PNG URI. The engine must create a separate file for every encode operation and must not overwrite the source. Its release and remove operations must not throw exceptions.
+- `publish(uri, legacy, permission, save)` requests permission only on older Android devices and forwards the result to the media library.
+- `classify(error)` distinguishes permission denials, insufficient disk space or memory, missing, invalid or unsupported files, cancellation, and other failures. Native errors without a precise error code are classified by their message, so the diagnosis may be approximate.
 
-## src/processing/imagePipeline.ts
+## `src/processing/imagePipeline.ts`
 
-`pickImage` возвращает локальную копию и размеры либо null при закрытии диалога. `processImage` использует Android-декодер и ImageManipulator. `saveImage` добавляет отдельную запись в галерею. `sweepCache` работает только в двух папках кеша приложения, DocumentPicker и ImageManipulator. Он не трогает оригиналы из галереи.
+`pickImage` returns a local copy of the selected image and its dimensions, or null when the picker is dismissed. `processImage` uses the Android decoder and ImageManipulator. `saveImage` adds a separate entry to the gallery. `sweepCache` operates only on the application's DocumentPicker and ImageManipulator cache directories; it does not touch original gallery images.
 
-## src/hooks/usePhotoProcessor.ts
+## `src/hooks/usePhotoProcessor.ts`
 
-Отвечает за выбор, запуск, отмену, сохранение и блокировку одновременных действий. После отмены доступен повторный запуск. После ошибки публикации остаётся доступен готовый PNG. Перезапуск процесса сбрасывает текущую фотографию, выбор языка сохраняется.
+Manages image selection, processing, cancellation, saving, and concurrent-action prevention. Processing can be restarted after cancellation. If publishing fails, the generated PNG remains available for retry. Restarting the application process resets the current image, while the language preference persists.

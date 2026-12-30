@@ -3,21 +3,17 @@ import { styles } from '../theme';
 import type en from '../i18n/en.json';
 import type { Photo } from '../processing/imagePipeline';
 
-export function PhotoPreview({ photo, resultUri, t }: {
-  photo: Photo | null; resultUri: string | null; t: typeof en;
+export function PhotoPreview({ photo, resultUri, isSaved, t }: {
+  photo: Photo; resultUri: string | null; isSaved: boolean; t: typeof en;
 }) {
   return (
     <View style={styles.card}>
-      {photo ? (
-        <Image resizeMode="contain" source={{ uri: resultUri ?? photo.uri }} style={styles.preview} />
+      <Image resizeMode="contain" source={{ uri: resultUri ?? photo.uri }} style={styles.preview} />
+      {resultUri ? (
+        <Text accessibilityLiveRegion="polite" style={styles.successText}>{isSaved ? t.saved : t.ready}</Text>
       ) : (
-        <View style={styles.emptyPreview}>
-          <Text style={styles.imageGlyph}>▧</Text>
-          <Text style={styles.emptyTitle}>{t.empty}</Text>
-          <Text style={styles.emptyHint}>{t.formats}</Text>
-        </View>
+        <Text style={styles.fileName}>{photo.name}</Text>
       )}
-      {photo ? <Text style={styles.fileName} numberOfLines={1}>{resultUri ? t.result : photo.name}</Text> : null}
     </View>
   );
 }
@@ -27,7 +23,7 @@ export function ProgressBar({ percent, cancel, cancelling, t }: {
 }) {
   const progressWidth = (percent + '%') as `${number}%`;
   return (
-    <View>
+    <View style={styles.actionGroup}>
       <View accessibilityRole="progressbar" accessibilityLabel={t.processing} accessibilityValue={{ min: 0, max: 100, now: percent }} style={styles.progressCard}>
         <View style={styles.progressLabels}>
           <Text style={styles.progressTitle}>{cancelling ? t.cancelling : t.processing}</Text>
@@ -38,7 +34,7 @@ export function ProgressBar({ percent, cancel, cancelling, t }: {
         </View>
       </View>
       <Pressable accessibilityRole="button" disabled={cancelling} onPress={cancel}
-        style={{ alignItems: 'center', justifyContent: 'center', minHeight: 48 }}>
+        style={({ pressed }) => [styles.secondaryButton, pressed && styles.surfacePressed]}>
         <Text style={styles.secondaryButtonText}>{cancelling ? t.cancelling : t.cancel}</Text>
       </Pressable>
     </View>

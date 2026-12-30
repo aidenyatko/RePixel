@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Local private design references (do not publish)
+/docs/design/current-android.jpg
+/docs/design/comparison-target.jpg
