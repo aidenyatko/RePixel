@@ -2,12 +2,35 @@
 
 RePixel is a small, offline-first Android application built with React Native and Expo. It rebuilds a selected image into a new PNG file directly on the device, preserving the original and allowing the result to be saved separately to the gallery. No image is uploaded to a server.
 
+## Download for Android
+
+**[Download RePixel APK (1.1.0, RP03)](https://github.com/aidenyatko/RePixel/releases/download/v1.1.0-rp03/RePixel-RP03.apk)** | [Release notes and checksum](https://github.com/aidenyatko/RePixel/releases/tag/v1.1.0-rp03)
+
+Free, offline, owner-signed Android APK (50.5 MiB; ARM64 and x86_64). Download on an Android device, open the APK, and allow installation from the download source if prompted. This is a GitHub distribution, not a Google Play listing. Verify the SHA-256 checksum in the release notes before installing.
+
+## Screenshots
+
+<table>
+  <tr>
+    <th>Launch</th>
+    <th>Home</th>
+    <th>FAQ</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/launch.png" alt="Branded RePixel launch screen" width="220"></td>
+    <td><img src="docs/screenshots/home.png" alt="RePixel photo selection screen" width="220"></td>
+    <td><img src="docs/screenshots/faq.png" alt="RePixel FAQ and privacy information" width="220"></td>
+  </tr>
+</table>
+
+Actual screenshots captured on an Android emulator using the signed RP03 build.
+
 ## Features
 
 - Select an image using the Android system file picker.
 - Re-pixelize the image through a deterministic sequence of image transformations.
 - Track processing progress, cancel between native operations, and retry if necessary.
-- Export a new PNG to the gallery without modifying the original.
+- Export a new PNG to the gallery without modifying the original, stripping identifying metadata such as EXIF/GPS, XMP and comments.
 - Use the app in English, Ukrainian, or Russian, entirely offline.
 
 One possible use case is that an external platform may classify the newly exported image differently, including its AI-generated-content label. This depends on the platform's detection rules and is not guaranteed; the origin of the image does not change.
@@ -45,6 +68,8 @@ Translations are provided by three bundled JSON dictionaries in `src/i18n/`. The
 ## Privacy and permissions
 
 RePixel does not request internet access or read the entire photo library. The system file picker provides access to the selected image. On Android 9 and earlier, the legacy media-library write permission is requested only when the user chooses to save the result.
+
+Exported copies exclude identifying metadata such as EXIF/GPS, XMP and comments. Custom color profiles can be removed; visual information and other provenance signals may remain. See [export privacy](docs/export-privacy.md).
 
 ## Limits and cancellation
 
