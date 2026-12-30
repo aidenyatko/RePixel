@@ -5,11 +5,14 @@ import { useLanguage } from '../src/i18n/useLanguage';
 import { usePhotoProcessor } from '../src/hooks/usePhotoProcessor';
 import { PhotoPreview, ProgressBar } from '../src/components/PhotoViews';
 import { styles } from '../src/theme';
+import { BrandedSplash, useColdStart } from '../src/components/BrandedSplash';
 
 export default function HomeScreen() {
   const { language, t, chooseLanguage } = useLanguage();
   const { photo, resultUri, pickPhoto, startProcessing, saveToGallery, cancel,
     isProcessing, isSaving, busy, cancelling, percent } = usePhotoProcessor(t);
+  const { visible, onLogoReady } = useColdStart(language !== null);
+  if (visible) return <BrandedSplash onLogoReady={onLogoReady} />;
   if (!language) return null;
 
   return (

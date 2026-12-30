@@ -35,7 +35,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "release": "pwsh -NoProfile -File scripts/release.ps1",
-    "test": "node --experimental-strip-types --test tests/core.test.mjs"
+    "test": "node --experimental-strip-types --test tests/core.test.mjs tests/splash.test.mjs"
   },
   "private": true
 }
