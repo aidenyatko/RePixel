@@ -106,3 +106,7 @@ GitHub Actions runs type checking, linting, automated tests, and the native Andr
 The `npm run release` script requires PowerShell 7, JDK 17, Android SDK 37, and Build Tools 37.0.0. The owner's signing setup uses `RePixel.p12` (alias `repixel`) and a Windows-user-protected `password.xml` in `%USERPROFILE%\.repixel-signing`. Never commit these files. Keep a separate protected backup of the signing key and password.
 
 The script verifies the signing-certificate fingerprint before copying the release APK to `dist`. Test-signed APKs cannot update an installed APK signed with the owner's release certificate.
+
+## License and author
+
+Original RePixel project material owned by **[Aidenyatko](https://github.com/aidenyatko)** is source-available under [PolyForm Noncommercial 1.0.0](LICENSE). Preserve the [required attribution notice](NOTICE). Commercial use outside the license's permitted purposes requires a separate written license. Third-party code, including inherited Expo template material, remains under its original terms; the previous [Expo MIT notice](licenses/Expo-MIT.txt) is preserved. This change does not revoke permissions granted for previously distributed MIT-licensed versions or portions, including the earlier RP03 distribution. No APK is changed by this documentation-only license update.
