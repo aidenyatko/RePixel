@@ -99,3 +99,52 @@ test('locale selection and translation parity', () => {
     assert.ok(Object.values(dict).every(value => value.trim()));
   }
 });
+
+import { crc32, deflateSync } from 'node:zlib';
+import { pngRanges } from '../src/processing/pngPrivacy.ts';
+
+function chunk(type, data = Buffer.alloc(0)) {
+  const bytes = Buffer.alloc(data.length + 12);
+  bytes.writeUInt32BE(data.length);
+  bytes.write(type, 4);
+  data.copy(bytes, 8);
+  bytes.writeUInt32BE(crc32(bytes.subarray(4, -4)), bytes.length - 4);
+  return bytes;
+}
+
+const header = Buffer.concat([
+  Buffer.from('89504e470d0a1a0a', 'hex'),
+  chunk('IHDR', Buffer.from('00000001000000010802000000', 'hex')),
+  chunk('sRGB', Buffer.of(0)),
+]);
+const pixels = chunk('IDAT', deflateSync(Buffer.of(0, 255, 128, 64)));
+const end = chunk('IEND');
+const clean = Buffer.concat([header, pixels, end]);
+
+async function filterPng(input) {
+  const ranges = await pngRanges(input.length, async (start, size) => {
+    assert.ok(size <= 16);
+    return input.subarray(start, start + size);
+  });
+  return Buffer.concat(ranges.map(({ start, end }) => input.subarray(start, end)));
+}
+
+test('PNG export preserves pixels and color while dropping private ancillary chunks', async () => {
+  const input = Buffer.concat([
+    header, chunk('eXIf', Buffer.from('GPSLatitude 51.5')),
+    chunk('iTXt', Buffer.from('XML:com.adobe.xmp\0\0\0\0\0<xmp>owner</xmp>')),
+    chunk('zTXt', Buffer.alloc(8 * 1024 * 1024)), pixels,
+    chunk('tEXt', Buffer.from('Comment\0private')), chunk('vpAg', Buffer.from('owner')), end,
+  ]);
+  const original = Buffer.from(input);
+  assert.deepEqual(await filterPng(input), clean);
+  assert.deepEqual(input, original);
+  assert.deepEqual(await filterPng(clean), clean);
+});
+
+test('PNG export rejects truncation, missing data, critical extensions and trailing bytes', async () => {
+  for (const input of [Buffer.alloc(8), clean.subarray(0, -1), Buffer.concat([header, end]),
+    Buffer.concat([header, chunk('ABCD'), pixels, end]), Buffer.concat([clean, Buffer.of(1)])]) {
+    await assert.rejects(filterPng(input), /invalid image/);
+  }
+});

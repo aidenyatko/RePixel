@@ -1,9 +1,10 @@
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { FlipType, ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import * as DocumentPicker from 'expo-document-picker';
 import { Image, Platform } from 'react-native';
 import { classify, PhotoError, publish, runPipeline, validateSize, type Engine } from './core';
+import { pngRanges } from './pngPrivacy';
 
 export type Photo = { name: string; uri: string; width: number; height: number };
 const folders = ['DocumentPicker', 'ImageManipulator'].map(name => new Directory(Paths.cache, name));
@@ -78,10 +79,50 @@ export async function processImage(photo: Photo, signal: AbortSignal, progress: 
   return runPipeline(photo.uri, engine, signal, progress);
 }
 
+async function publishPrivatePng(file: File) {
+  const input = file.open(FileMode.ReadOnly);
+  let temporary: File | undefined;
+  try {
+    try {
+      const ranges = await pngRanges(file.size, (offset, length) => {
+        input.offset = offset;
+        return input.readBytes(length);
+      });
+      if (ranges.length > 1) {
+        const copy = new File(file.parentDirectory, `export-${file.name}`);
+        copy.create();
+        temporary = copy;
+        const output = copy.open(FileMode.WriteOnly);
+        try {
+          for (const { start, end } of ranges) {
+            input.offset = start;
+            for (let remaining = end - start; remaining > 0;) {
+              const bytes = await input.readBytes(Math.min(remaining, 256 * 1024));
+              if (!bytes.length) throw new PhotoError('invalid');
+              await output.writeBytes(bytes);
+              remaining -= bytes.length;
+            }
+          }
+        } finally {
+          output.close();
+        }
+        if (copy.size !== ranges.reduce((sum, range) => sum + range.end - range.start, 0)) {
+          throw new PhotoError('disk');
+        }
+      }
+    } finally {
+      input.close();
+    }
+    await Asset.create((temporary ?? file).uri);
+  } finally {
+    removeCached(temporary?.uri);
+  }
+}
+
 export async function saveImage(uri: string) {
   const file = new File(uri);
   if (!file.exists) throw new PhotoError('missing');
   if (Paths.availableDiskSpace < file.size) throw new PhotoError('disk');
   await publish(uri, Platform.OS === 'android' && Platform.Version < 29,
-    async () => (await requestPermissionsAsync(true)).granted, path => Asset.create(path));
+    async () => (await requestPermissionsAsync(true)).granted, () => publishPrivatePng(file));
 }
